@@ -3,6 +3,7 @@ AudioShare — Minimalist Low-Latency Wi-Fi Audio Streamer for Windows (PyQt6).
 Streams Windows system audio directly to mobile/desktop web browsers over Wi-Fi.
 """
 import argparse
+import ctypes
 import os
 import secrets
 import sys
@@ -58,6 +59,23 @@ def _safe_print(*args: Any) -> None:
             pass
 
 
+def _apply_dark_titlebar(widget: QWidget) -> None:
+    """Enable Windows 10/11 dark window title bar when running on the Windows platform."""
+    try:
+        app = QApplication.instance()
+        if not app or app.platformName().lower() != "windows":
+            return
+        if hasattr(ctypes, "windll") and hasattr(ctypes.windll, "dwmapi"):
+            hwnd = int(widget.winId())
+            val = ctypes.c_int(1)
+            # DWMWA_USE_IMMERSIVE_DARK_MODE = 20 (Win 10 2004+ / Win 11), fallback 19
+            res = ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 20, ctypes.byref(val), ctypes.sizeof(val))
+            if res != 0:
+                ctypes.windll.dwmapi.DwmSetWindowAttribute(hwnd, 19, ctypes.byref(val), ctypes.sizeof(val))
+    except Exception:
+        pass
+
+
 class AudioShareApp(QMainWindow):
     vu_update_signal = pyqtSignal(float, float)
     listeners_update_signal = pyqtSignal(object, float)
@@ -105,6 +123,7 @@ class AudioShareApp(QMainWindow):
         self.capture_error_signal.connect(self._on_capture_error)
 
         self._init_ui()
+        _apply_dark_titlebar(self)
         self._init_tray()
         self._load_devices(restore_saved=True)
         self._load_interfaces(restore_saved=True)
@@ -200,6 +219,39 @@ class AudioShareApp(QMainWindow):
             }
             QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {
                 height: 0px;
+            }
+            QMessageBox, QDialog {
+                background-color: #121214;
+                color: #E4E4E7;
+            }
+            QMessageBox QLabel {
+                color: #E4E4E7;
+                background-color: transparent;
+                font-size: 13px;
+            }
+            QMessageBox QDialogButtonBox {
+                background-color: transparent;
+            }
+            QMessageBox QPushButton {
+                background-color: #FAFAFA;
+                color: #09090B;
+                border: none;
+                border-radius: 6px;
+                padding: 6px 20px;
+                min-width: 72px;
+                font-size: 12px;
+                font-weight: 700;
+            }
+            QMessageBox QPushButton:hover {
+                background-color: #E4E4E7;
+            }
+            QToolTip {
+                background-color: #18181B;
+                color: #F4F4F5;
+                border: 1px solid #323238;
+                padding: 5px 8px;
+                border-radius: 6px;
+                font-size: 12px;
             }
         """)
 
@@ -559,7 +611,31 @@ class AudioShareApp(QMainWindow):
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
         self.tray_icon = QSystemTrayIcon(self.idle_icon, self)
-        self.tray_menu = QMenu()
+        self.tray_menu = QMenu(self)
+        self.tray_menu.setStyleSheet("""
+            QMenu {
+                background-color: #121214;
+                border: 1px solid #27272A;
+                color: #E4E4E7;
+                padding: 4px;
+            }
+            QMenu::item {
+                padding: 6px 18px;
+                border-radius: 5px;
+            }
+            QMenu::item:selected {
+                background-color: #27272A;
+                color: #FAFAFA;
+            }
+            QMenu::item:disabled {
+                color: #52525B;
+            }
+            QMenu::separator {
+                height: 1px;
+                background-color: #222226;
+                margin: 4px 8px;
+            }
+        """)
 
         self.tray_show_act = self.tray_menu.addAction("")
         self.tray_show_act.triggered.connect(self._toggle_window_visibility)
@@ -872,9 +948,19 @@ class AudioShareApp(QMainWindow):
         else:
             self.mute_btn.setStyleSheet("")
 
+    def _create_message_box(self, icon: QMessageBox.Icon, title: str, text: str) -> QMessageBox:
+        box = QMessageBox(icon, title, text, QMessageBox.StandardButton.Ok, self)
+        box.setWindowIcon(self.windowIcon())
+        _apply_dark_titlebar(box)
+        return box
+
+    def _show_message(self, icon: QMessageBox.Icon, title: str, text: str) -> None:
+        box = self._create_message_box(icon, title, text)
+        box.exec()
+
     def _show_firewall_help(self) -> None:
-        QMessageBox.information(
-            self,
+        self._show_message(
+            QMessageBox.Icon.Information,
             tr(self.lang, "app_firewall_title"),
             tr(self.lang, "app_firewall_body", port=self.port_spin.value()),
         )
@@ -898,7 +984,7 @@ class AudioShareApp(QMainWindow):
         pin_code = self.pin_edit.text().strip()
         if pin_enabled and (len(pin_code) != 4 or not pin_code.isdigit()):
             if show_dialogs:
-                QMessageBox.warning(self, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_invalid_pin"))
+                self._show_message(QMessageBox.Icon.Warning, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_invalid_pin"))
             return False
 
         ip = self.ip_combo.currentData() or "127.0.0.1"
@@ -922,7 +1008,7 @@ class AudioShareApp(QMainWindow):
             )
         except Exception as e:
             if show_dialogs:
-                QMessageBox.warning(self, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_qr", error=e))
+                self._show_message(QMessageBox.Icon.Warning, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_qr", error=e))
             return False
 
         self.url_label.setText(self.current_url)
@@ -947,12 +1033,12 @@ class AudioShareApp(QMainWindow):
                 else tr(self.lang, "app_err_server", port=port, error=e)
             )
             if show_dialogs:
-                QMessageBox.critical(self, tr(self.lang, "app_err_title"), msg)
+                self._show_message(QMessageBox.Icon.Critical, tr(self.lang, "app_err_title"), msg)
             return False
         except Exception as e:
             self.server = None
             if show_dialogs:
-                QMessageBox.critical(self, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_server", port=port, error=e))
+                self._show_message(QMessageBox.Icon.Critical, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_server", port=port, error=e))
             return False
 
         try:
@@ -970,7 +1056,7 @@ class AudioShareApp(QMainWindow):
                 self.server.stop()
                 self.server = None
             if show_dialogs:
-                QMessageBox.critical(self, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_capture", error=e))
+                self._show_message(QMessageBox.Icon.Critical, tr(self.lang, "app_err_title"), tr(self.lang, "app_err_capture", error=e))
             return False
 
         self.is_streaming = True
@@ -1058,8 +1144,8 @@ class AudioShareApp(QMainWindow):
                 Qt.TransformationMode.FastTransformation,
             )
             high_res.save(path, "PNG")
-            QMessageBox.information(
-                self,
+            self._show_message(
+                QMessageBox.Icon.Information,
                 tr(self.lang, "app_save_qr_title"),
                 tr(self.lang, "app_save_qr_done", path=path),
             )
@@ -1102,7 +1188,7 @@ class AudioShareApp(QMainWindow):
         self.stop_stream()
         self._set_status_pill("error")
         err_key = "app_err_device_lost" if code == 0x88890004 else "app_err_capture"
-        QMessageBox.critical(self, tr(self.lang, "app_err_title"), tr(self.lang, err_key, error=message))
+        self._show_message(QMessageBox.Icon.Critical, tr(self.lang, "app_err_title"), tr(self.lang, err_key, error=message))
 
     def closeEvent(self, event: QtGui.QCloseEvent) -> None:
         if (
