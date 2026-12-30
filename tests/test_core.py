@@ -2,6 +2,7 @@
 Automated test suite for AudioShare v1.0.0 (stdlib unittest).
 """
 import asyncio
+import ctypes
 import json
 import os
 import socket
@@ -84,6 +85,33 @@ class TestAudioCodecAndWasapi(unittest.TestCase):
         cap.set_audio_mode(ac.MODE_PCM_MONO)
         cap.stop()
         self.assertFalse(cap.running)
+
+    def test_waveformat_extensible_packing_and_float_detection(self):
+        self.assertEqual(ctypes.sizeof(ac.WAVEFORMATEX), 18)
+        self.assertEqual(ctypes.sizeof(ac.WAVEFORMATEXTENSIBLE), 40)
+        self.assertEqual(ac.WAVEFORMATEXTENSIBLE.Samples.offset, 18)
+        self.assertEqual(ac.WAVEFORMATEXTENSIBLE.dwChannelMask.offset, 20)
+        self.assertEqual(ac.WAVEFORMATEXTENSIBLE.SubFormat.offset, 24)
+
+        ext = ac.WAVEFORMATEXTENSIBLE()
+        ext.Format.wFormatTag = ac.WAVE_FORMAT_EXTENSIBLE
+        ext.Format.nChannels = 2
+        ext.Format.nSamplesPerSec = 48000
+        ext.Format.wBitsPerSample = 32
+        ext.Format.nBlockAlign = 8
+        ext.Format.cbSize = 22
+        ext.SubFormat = ac.KSDATAFORMAT_SUBTYPE_IEEE_FLOAT
+
+        fmt = ac._detect_mix_format(ctypes.pointer(ext.Format))
+        self.assertTrue(fmt["is_float"])
+        self.assertEqual(fmt["channels"], 2)
+        self.assertEqual(fmt["bits_per_sample"], 32)
+
+        t = np.linspace(0.0, 2.0 * np.pi, 128, endpoint=False, dtype=np.float32)
+        sine = (0.25 * np.sin(t)).astype(np.float32)
+        expected = np.column_stack((sine, -sine)).astype(np.float32)
+        decoded = ac._raw_to_stereo_float32(expected.tobytes(), 128, fmt)
+        self.assertTrue(np.allclose(decoded, expected, atol=1e-6))
 
 
 class TestQrAndNetwork(unittest.TestCase):

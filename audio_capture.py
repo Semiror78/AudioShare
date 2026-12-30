@@ -156,6 +156,7 @@ class IMMDeviceEnumerator(IUnknown):
 
 
 class WAVEFORMATEX(Structure):
+    _pack_ = 1
     _fields_ = [
         ("wFormatTag", WORD),
         ("nChannels", WORD),
@@ -168,6 +169,7 @@ class WAVEFORMATEX(Structure):
 
 
 class WAVEFORMATEXTENSIBLE(Structure):
+    _pack_ = 1
     _fields_ = [
         ("Format", WAVEFORMATEX),
         ("Samples", WORD),
@@ -469,10 +471,10 @@ class AudioLoopbackCapture:
 
         if mode == MODE_PCM_MONO:
             mono = np.clip((stereo_float[:, 0] + stereo_float[:, 1]) * 0.5, -1.0, 1.0)
-            pcm16 = (mono * 32767.0).astype(np.int16)
+            pcm16 = np.ascontiguousarray((mono * 32767.0).astype(np.int16))
             return pcm16.tobytes(), 1, CODEC_PCM16
 
-        pcm16_stereo = (np.clip(stereo_float, -1.0, 1.0) * 32767.0).astype(np.int16)
+        pcm16_stereo = np.ascontiguousarray((np.clip(stereo_float, -1.0, 1.0) * 32767.0).astype(np.int16))
         if mode == MODE_ULAW_STEREO:
             return encode_ulaw(pcm16_stereo), 2, CODEC_ULAW8
 
