@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0A0A0B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>AudioShare</title>
+  <style>
+    :root {
+      --bg: #0A0A0B;
+      --card: #121214;
+      --surface: #18181B;
+      --border: #222226;
+      --border-strong: #323238;
+      --text: #FAFAFA;
+      --text-2: #E4E4E7;
+      --muted: #A1A1AA;
+      --dim: #71717A;
+      --live: #10B981;
+      --warn: #F59E0B;
+      --danger: #EF4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", "Microsoft YaHei", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding:
+        max(18px, env(safe-area-inset-top))
+        max(16px, env(safe-area-inset-right))
+        max(18px, env(safe-area-inset-bottom))
+        max(16px, env(safe-area-inset-left));
+    }
+
+    .app {
+      width: 100%;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      margin: auto 0;
+    }
+
+    /* Top Bar */
+    .topbar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: #141417;
+      border: 1px solid #2E2E34;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: #FAFAFA;
+    }
+
+    .brand-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .ver-pill {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 600;
+      vertical-align: middle;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--dim);
+      margin-top: 2px;
+    }
+
+    .lang-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background: var(--surface);
+      color: var(--text-2);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      outline: none;
+    }
+    .lang-select:focus {
+      border-color: #52525B;
+    }
+
+    /* Status Pill & Device Banner */
+    .status-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--dim);
+    }
+
+    .status-badge.live {
+      border-color: rgba(16, 185, 129, 0.28);
+      background: rgba(16, 185, 129, 0.10);
+      color: #34D399;
+    }
+    .status-badge.live .status-dot {
+      background: var(--live);
+      animation: pulseDot 1.6s infinite;
+    }
+
+    .status-badge.connecting {
+      border-color: rgba(245, 158, 11, 0.28);
+      background: rgba(245, 158, 11, 0.10);
+      color: #FBBF24;
+    }
+    .status-badge.connecting .status-dot {
+      background: var(--warn);
+    }
+
+    .status-badge.error {
+      border-color: rgba(239, 68, 68, 0.28);
+      background: rgba(239, 68, 68, 0.10);
+      color: #F87171;
+    }
+    .status-badge.error .status-dot {
+      background: var(--danger);
+    }
+
+    .device-banner {
+      font-size: 12px;
+      color: var(--dim);
+      text-align: center;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 8px;
+    }
+
+    .muted-banner {
+      display: none;
+      font-size: 11px;
+      font-weight: 600;
+      color: #FBBF24;
+      background: rgba(245, 158, 11, 0.10);
+      border: 1px solid rgba(245, 158, 11, 0.26);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    /* Cards */
+    .card {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .vis-card {
+      position: relative;
+      height: 110px;
+      overflow: hidden;
+      padding: 6px;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vis-toggle {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .vis-toggle button {
+      border: none;
+      background: transparent;
+      color: var(--dim);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      cursor: pointer;
+    }
+    .vis-toggle button.active {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Minimalist Inverted Play/Pause Button */
+    .play-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .play-ring {
+      position: absolute;
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      border: 1px solid rgba(250, 250, 250, 0.22);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .play-wrap.active .play-ring {
+      animation: ringPulse 2.2s infinite ease-out;
+    }
+
+    @keyframes ringPulse {
+      0% { transform: scale(0.95); opacity: 0.65; }
+      100% { transform: scale(1.38); opacity: 0; }
+    }
+
+    .play-btn {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      background: #FAFAFA;
+      color: #09090B;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, background-color 0.15s ease;
+      position: relative;
+      z-index: 2;
+    }
+
+    .play-btn:active {
+      transform: scale(0.93);
+    }
+
+    .play-btn.playing {
+      background: #18181B;
+      color: #FAFAFA;
+      border: 1px solid #3F3F46;
+    }
+
+    .play-btn svg {
+      width: 30px;
+      height: 30px;
+      fill: currentColor;
+    }
+
+    /* Controls Card */
+    .controls-card {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .profile-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 7px 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .profile-btn.active {
+      border-color: #FAFAFA;
+      background: #FAFAFA;
+      color: #09090B;
+    }
+
+    /* Volume */
+    .vol-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mute-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-2);
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mute-btn.muted {
+      border-color: rgba(239, 68, 68, 0.35);
+      background: rgba(239, 68, 68, 0.12);
+      color: #F87171;
+    }
+
+    .slider {
+      flex: 1;
+      min-width: 0;
+      -webkit-appearance: none;
+      height: 4px;
+      border-radius: 2px;
+      background: #27272A;
+      outline: none;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #FAFAFA;
+      cursor: pointer;
+      border: 1px solid #18181B;
+    }
+
+    .vol-pct {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 42px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid #1C1C20;
+      border-radius: 8px;
+      padding: 7px 6px;
+      text-align: center;
+      min-width: 0;
+    }
+
+    .stat-k {
+      font-size: 9px;
+      font-weight: 600;
+      color: var(--dim);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-v {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-2);
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Legacy WAV Compatibility Drawer */
+    .compat-card {
+      width: 100%;
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .compat-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .compat-hint {
+      font-size: 11px;
+      color: var(--dim);
+      line-height: 1.35;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 20px;
+      flex-shrink: 0;
+    }
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .switch-slider {
+      position: absolute;
+      inset: 0;
+      background-color: #27272A;
+      border-radius: 999px;
+      transition: 0.18s;
+      cursor: pointer;
+    }
+    .switch-slider:before {
+      content: "";
+      position: absolute;
+      height: 14px;
+      width: 14px;
+      left: 3px;
+      bottom: 3px;
+      background-color: #A1A1AA;
+      border-radius: 50%;
+      transition: 0.18s;
+    }
+    .switch input:checked + .switch-slider {
+      background-color: #FAFAFA;
+    }
+    .switch input:checked + .switch-slider:before {
+      background-color: #09090B;
+      transform: translateX(18px);
+    }
+
+    .footer {
+      font-size: 11px;
+      color: var(--dim);
+      text-align: center;
+      margin-top: 10px;
+    }
+
+    .author-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .author-link:hover {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    /* PIN Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 9, 11, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.show {
+      display: flex;
+    }
+    .modal {
+      width: 100%;
+      max-width: 330px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .modal p {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .pin-input {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 10px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 8px;
+      text-align: center;
+      outline: none;
+    }
+    .pin-input:focus {
+      border-color: #71717A;
+    }
+    .pin-error {
+      font-size: 12px;
+      color: #F87171;
+      min-height: 16px;
+    }
+    .pin-submit {
+      background: #FAFAFA;
+      color: #09090B;
+      border: none;
+      border-radius: 9px;
+      padding: 11px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="2.5" y="9" width="2.4" height="6" rx="1.2"/>
+            <rect x="6.7" y="6" width="2.4" height="12" rx="1.2"/>
+            <rect x="10.8" y="3.5" width="2.4" height="17" rx="1.2"/>
+            <rect x="14.9" y="6" width="2.4" height="12" rx="1.2"/>
+            <rect x="19.1" y="9" width="2.4" height="6" rx="1.2"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>AudioShare <span id="versionBadge" class="ver-pill"></span></h1>
+          <div class="brand-sub" id="subtitleLabel">Low-Latency Wi-Fi Audio Stream</div>
+        </div>
+      </div>
+
+      <select class="lang-select" id="langSelect" aria-label="Language">
+        <option value="en">EN</option>
+        <option value="ru">RU</option>
+        <option value="uk">UA</option>
+        <option value="es">ES</option>
+        <option value="ja">日本語</option>
+        <option value="zh">中文</option>
+      </select>
+    </div>
+
+    <div class="status-wrap">
+      <div class="status-badge" id="statusBadge">
+        <span class="status-dot"></span>
+        <span id="statusText">Tap Play to start listening</span>
+      </div>
+      <div class="device-banner" id="deviceBanner"></div>
+      <div class="muted-banner" id="mutedBanner">PC stream is muted</div>
+    </div>
+
+    <div class="card vis-card">
+      <canvas id="visualizer"></canvas>
+      <div class="vis-toggle">
+        <button type="button" id="visBarsBtn" class="active">Bars</button>
+        <button type="button" id="visWaveBtn">Wave</button>
+      </div>
+    </div>
+
+    <div class="play-wrap" id="playWrap">
+      <div class="play-ring"></div>
+      <button type="button" class="play-btn" id="playBtn" aria-label="Play / Pause">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24" style="display: none;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+      </button>
+    </div>
+
+    <div class="card controls-card">
+      <div>
+        <div class="section-label" id="latencyTitle">Latency Profile</div>
+        <div class="profile-grid" id="profileGrid">
+          <button type="button" class="profile-btn" data-profile="ultra_low" id="profUltraLow">Ultra-Low (~20ms)</button>
+          <button type="button" class="profile-btn active" data-profile="low" id="profLow">Low (~35ms)</button>
+          <button type="button" class="profile-btn" data-profile="balanced" id="profBalanced">Balanced (~65ms)</button>
+          <button type="button" class="profile-btn" data-profile="stable" id="profStable">Stable (~120ms)</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label" id="volumeLabel">Volume</div>
+        <div class="vol-row">
+          <button type="button" class="mute-btn" id="muteBtn">Mute</button>
+          <input type="range" class="slider" id="volumeSlider" min="0" max="2" step="0.01" value="1">
+          <span class="vol-pct" id="volPct">100%</span>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-k" id="kLatency">Latency</div>
+          <div class="stat-v" id="vLatency">--</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k" id="kRate">Sample Rate</div>
+          <div class="stat-v" id="vRate">48.0 kHz</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k" id="kFormat">Format</div>
+          <div class="stat-v" id="vFormat">PCM Stereo</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k" id="kBitrate">Bitrate</div>
+          <div class="stat-v" id="vBitrate">0 kbps</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k" id="kEngine">Engine</div>
+          <div class="stat-v" id="vEngine">WebAudio</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-k" id="kResyncs">Resyncs</div>
+          <div class="stat-v" id="vResyncs">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card compat-card">
+      <div class="compat-row">
+        <span id="compatLabel">Legacy Compatibility Mode (/stream.wav)</span>
+        <label class="switch">
+          <input type="checkbox" id="compatToggle">
+          <span class="switch-slider"></span>
+        </label>
+      </div>
+      <div class="compat-hint" id="compatHint">Use only if Web Audio does not play on your device (higher latency).</div>
+      <audio id="compatAudio" style="display: none;"></audio>
+    </div>
+  </div>
+
+  <div class="footer"><span id="footerText">Screen Wake Lock active • Local Wi-Fi Stream</span> · <a href="https://semiror78.ru" target="_blank" rel="noopener noreferrer" class="author-link">By Semiror_78</a></div>
+
+  <div class="modal-backdrop" id="pinModal">
+    <form class="modal" id="pinForm">
+      <h2 id="pinTitle">Protected Stream</h2>
+      <p id="pinDesc">Enter the 4-digit PIN shown in AudioShare on your PC.</p>
+      <input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="pin-input" id="pinInput" placeholder="••••" autocomplete="off">
+      <div class="pin-error" id="pinError"></div>
+      <button type="submit" class="pin-submit" id="pinSubmit">Connect</button>
+    </form>
+  </div>
+
+  <script>
+    const FALLBACK_EN = {
+      page_title: "AudioShare — Live PC Audio",
+      subtitle: "Low-Latency Wi-Fi Audio Stream",
+      status_ready: "Tap Play to start listening",
+      status_connecting: "Connecting to PC...",
+      status_live: "Live • Streaming",
+      status_reconnecting: "Connection lost. Reconnecting...",
+      status_stopped: "Stream stopped",
+      status_paused: "Paused",
+      status_error: "Connection error",
+      status_pin_required: "PIN required",
+      status_pin_invalid: "Invalid PIN code",
+      status_compat: "Compatibility mode (HTTP WAV)",
+      device_prefix: "Source:",
+      device_unknown: "PC Audio Output",
+      latency_title: "Latency Profile",
+      prof_ultra_low: "Ultra-Low (~20ms)",
+      prof_low: "Low (~35ms)",
+      prof_balanced: "Balanced (~65ms)",
+      prof_stable: "Stable (~120ms)",
+      vis_bars: "Bars",
+      vis_wave: "Wave",
+      volume_label: "Volume",
+      mute_btn: "Mute",
+      unmute_btn: "Unmute",
+      stat_latency: "Latency",
+      stat_rate: "Sample Rate",
+      stat_format: "Format",
+      stat_bitrate: "Bitrate",
+      stat_engine: "Engine",
+      stat_resyncs: "Resyncs",
+      pin_title: "Protected Stream",
+      pin_desc: "Enter the 4-digit PIN shown in AudioShare on your PC.",
+      pin_placeholder: "••••",
+      pin_submit: "Connect",
+      pin_wrong: "Incorrect PIN. Please try again.",
+      compat_toggle: "Legacy Compatibility Mode (/stream.wav)",
+      compat_hint: "Use only if Web Audio does not play on your device (higher latency).",
+      footer_text: "Screen Wake Lock active • Local Wi-Fi Stream",
+      fmt_pcm_stereo: "PCM Stereo",
+      fmt_ulaw_stereo: "µ-law Stereo",
+      fmt_pcm_mono: "PCM Mono",
+      muted_banner: "PC stream is muted"
+    };
+
+    const PROFILES = {
+      ultra_low: { targetSec: 0.020, maxSec: 0.045 },
+      low:       { targetSec: 0.035, maxSec: 0.070 },
+      balanced:  { targetSec: 0.065, maxSec: 0.110 },
+      stable:    { targetSec: 0.120, maxSec: 0.190 }
+    };
+
+    const ULAW_TABLE = new Float32Array(256);
+    for (let u = 0; u < 256; u++) {
+      const inv = (~u) & 0xFF;
+      const sign = inv & 0x80;
+      const exp = (inv >> 4) & 0x07;
+      const mant = inv & 0x0F;
+      const mag = (((mant << 3) + 0x84) << exp) - 0x84;
+      ULAW_TABLE[u] = (sign ? -mag : mag) / 32768.0;
+    }
+
+    const WORKLET_CODE = `
+      class RingAudioProcessor extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.cap = 65536;
+          this.mask = this.cap - 1;
+          this.bufL = new Float32Array(this.cap);
+          this.bufR = new Float32Array(this.cap);
+          this.writePos = 0;
+          this.readPos = 0.0;
+          this.inRate = sampleRate;
+          this.targetSec = 0.035;
+          this.maxSec = 0.070;
+          this.started = false;
+          this.telemetryCounter = 0;
+
+          this.port.onmessage = (e) => {
+            const m = e.data;
+            if (m.type === 'profile') {
+              this.targetSec = m.targetSec;
+              this.maxSec = m.maxSec;
+            } else if (m.type === 'clear') {
+              this.writePos = 0;
+              this.readPos = 0.0;
+              this.started = false;
+            } else if (m.type === 'push') {
+              this.inRate = m.inRate || sampleRate;
+              const l = m.left;
+              const r = m.right;
+              const n = l.length;
+              for (let i = 0; i < n; i++) {
+                const idx = this.writePos & this.mask;
+                this.bufL[idx] = l[i];
+                this.bufR[idx] = r[i];
+                this.writePos++;
+              }
+              const maxFrames = Math.floor(this.maxSec * this.inRate);
+              const avail = this.writePos - this.readPos;
+              if (avail > maxFrames) {
+                const targetFrames = Math.floor(this.targetSec * this.inRate);
+                this.readPos = this.writePos - targetFrames;
+                this.port.postMessage({ type: 'resync' });
+              }
+            }
+          };
+        }
+
+        process(inputs, outputs) {
+          const out = outputs[0];
+          const outL = out[0];
+          const outR = out[1] || out[0];
+          const len = outL.length;
+
+          const avail = this.writePos - this.readPos;
+          const targetInFrames = this.targetSec * this.inRate;
+
+          if (!this.started) {
+            if (avail < targetInFrames) {
+              outL.fill(0);
+              if (outR !== outL) outR.fill(0);
+              return true;
+            }
+            this.started = true;
+          }
+
+          const bufSec = avail / this.inRate;
+          let drift = 1.0;
+          if (bufSec > this.targetSec + 0.010) {
+            drift = 1.006;
+          } else if (bufSec < this.targetSec - 0.010 && bufSec > 0.004) {
+            drift = 0.995;
+          }
+          const step = (this.inRate / sampleRate) * drift;
+
+          for (let i = 0; i < len; i++) {
+            const curAvail = this.writePos - this.readPos;
+            if (curAvail >= 2.0) {
+              const i0 = Math.floor(this.readPos);
+              const frac = this.readPos - i0;
+              const idx0 = i0 & this.mask;
+              const idx1 = (i0 + 1) & this.mask;
+              outL[i] = this.bufL[idx0] + (this.bufL[idx1] - this.bufL[idx0]) * frac;
+              outR[i] = this.bufR[idx0] + (this.bufR[idx1] - this.bufR[idx0]) * frac;
+              this.readPos += step;
+            } else {
+              outL[i] = 0;
+              outR[i] = 0;
+              this.started = false;
+            }
+          }
+
+          this.telemetryCounter++;
+          if (this.telemetryCounter >= 8) {
+            this.telemetryCounter = 0;
+            const ms = Math.max(0, ((this.writePos - this.readPos) / this.inRate) * 1000);
+            this.port.postMessage({ type: 'telemetry', bufferMs: ms });
+          }
+          return true;
+        }
+      }
+      registerProcessor('ring-audio-processor', RingAudioProcessor);
+    `;
+
+    const langSelect = document.getElementById('langSelect');
+    const versionBadge = document.getElementById('versionBadge');
+    const subtitleLabel = document.getElementById('subtitleLabel');
+    const statusBadge = document.getElementById('statusBadge');
+    const statusText = document.getElementById('statusText');
+    const deviceBanner = document.getElementById('deviceBanner');
+    const mutedBanner = document.getElementById('mutedBanner');
+    const canvas = document.getElementById('visualizer');
+    const ctx = canvas.getContext('2d');
+    const visBarsBtn = document.getElementById('visBarsBtn');
+    const visWaveBtn = document.getElementById('visWaveBtn');
+    const playWrap = document.getElementById('playWrap');
+    const playBtn = document.getElementById('playBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const profileGrid = document.getElementById('profileGrid');
+    const muteBtn = document.getElementById('muteBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const volPct = document.getElementById('volPct');
+    const compatToggle = document.getElementById('compatToggle');
+    const compatAudio = document.getElementById('compatAudio');
+    const pinModal = document.getElementById('pinModal');
+    const pinForm = document.getElementById('pinForm');
+    const pinInput = document.getElementById('pinInput');
+    const pinError = document.getElementById('pinError');
+
+    const vLatency = document.getElementById('vLatency');
+    const vRate = document.getElementById('vRate');
+    const vFormat = document.getElementById('vFormat');
+    const vBitrate = document.getElementById('vBitrate');
+    const vEngine = document.getElementById('vEngine');
+    const vResyncs = document.getElementById('vResyncs');
+
+    let i18nAll = { en: FALLBACK_EN };
+    let currentLang = localStorage.getItem('audioshare_lang') || '';
+    let currentProfile = localStorage.getItem('audioshare_profile') || 'low';
+    if (!PROFILES[currentProfile]) currentProfile = 'low';
+
+    let visMode = localStorage.getItem('audioshare_vis') || 'bars';
+    let isPlaying = false;
+    let isMuted = false;
+    let ws = null;
+    let audioCtx = null;
+    let gainNode = null;
+    let analyserNode = null;
+    let workletNode = null;
+    let usingWorklet = false;
+    let nextPlayTime = 0;
+
+    let streamSampleRate = 48000;
+    let streamChannels = 2;
+    let streamCodec = 0;
+    let pcDeviceName = '';
+    let pcMuted = false;
+    let pinRequired = false;
+    let activePin = new URLSearchParams(window.location.search).get('pin') || '';
+
+    let resyncCount = 0;
+    let rttMs = 0;
+    let bufferMs = 0;
+    let bytesWindow = 0;
+    let lastBitrateTs = performance.now();
+    let pingTimer = null;
+    let reconnectTimer = null;
+    let reconnectDelay = 1000;
+    let wakeLock = null;
+    let currentStatusState = '';
+    let currentStatusKey = 'status_ready';
+
+    function t(key) {
+      const dict = i18nAll[currentLang] || i18nAll.en || FALLBACK_EN;
+      return dict[key] || FALLBACK_EN[key] || key;
+    }
+
+    function applyTranslations() {
+      document.title = t('page_title');
+      document.documentElement.lang = currentLang || 'en';
+      subtitleLabel.textContent = t('subtitle');
+      document.getElementById('latencyTitle').textContent = t('latency_title');
+      document.getElementById('profUltraLow').textContent = t('prof_ultra_low');
+      document.getElementById('profLow').textContent = t('prof_low');
+      document.getElementById('profBalanced').textContent = t('prof_balanced');
+      document.getElementById('profStable').textContent = t('prof_stable');
+      visBarsBtn.textContent = t('vis_bars');
+      visWaveBtn.textContent = t('vis_wave');
+      document.getElementById('volumeLabel').textContent = t('volume_label');
+      muteBtn.textContent = isMuted ? t('unmute_btn') : t('mute_btn');
+      document.getElementById('kLatency').textContent = t('stat_latency');
+      document.getElementById('kRate').textContent = t('stat_rate');
+      document.getElementById('kFormat').textContent = t('stat_format');
+      document.getElementById('kBitrate').textContent = t('stat_bitrate');
+      document.getElementById('kEngine').textContent = t('stat_engine');
+      document.getElementById('kResyncs').textContent = t('stat_resyncs');
+      document.getElementById('pinTitle').textContent = t('pin_title');
+      document.getElementById('pinDesc').textContent = t('pin_desc');
+      pinInput.placeholder = t('pin_placeholder');
+      document.getElementById('pinSubmit').textContent = t('pin_submit');
+      document.getElementById('compatLabel').textContent = t('compat_toggle');
+      document.getElementById('compatHint').textContent = t('compat_hint');
+      document.getElementById('footerText').textContent = t('footer_text');
+      mutedBanner.textContent = t('muted_banner');
+
+      updateStatus(currentStatusState, currentStatusKey);
+      updateMetaLabels();
+    }
+
+    function updateStatus(state, key) {
+      currentStatusState = state;
+      currentStatusKey = key;
+      statusBadge.className = 'status-badge' + (state ? ' ' + state : '');
+      statusText.textContent = t(key);
+    }
+
+    function updateMetaLabels() {
+      const devName = pcDeviceName || t('device_unknown');
+      deviceBanner.textContent = `${t('device_prefix')} ${devName}`;
+      mutedBanner.style.display = pcMuted ? 'inline-block' : 'none';
+      vRate.textContent = `${(streamSampleRate / 1000).toFixed(1)} kHz`;
+
+      let fmtKey = 'fmt_pcm_stereo';
+      if (streamCodec === 1) fmtKey = 'fmt_ulaw_stereo';
+      else if (streamChannels === 1) fmtKey = 'fmt_pcm_mono';
+      vFormat.textContent = t(fmtKey);
+    }
+
+    function updateLatencyReadout() {
+      if (!isPlaying) {
+        vLatency.textContent = '--';
+        return;
+      }
+      if (compatToggle.checked) {
+        vLatency.textContent = '~450 ms';
+        return;
+      }
+      const total = Math.round((rttMs * 0.5) + bufferMs);
+      vLatency.textContent = `${total} ms`;
+    }
+
+    async function bootstrapMetadata() {
+      try {
+        const [i18nRes, infoRes] = await Promise.all([
+          fetch('/api/i18n', { cache: 'no-store' }),
+          fetch('/api/info', { cache: 'no-store' })
+        ]);
+        if (i18nRes.ok) {
+          i18nAll = await i18nRes.json();
+        }
+        if (infoRes.ok) {
+          const info = await infoRes.json();
+          if (info.version) versionBadge.textContent = `v${info.version}`;
+          streamSampleRate = info.sampleRate || 48000;
+          streamChannels = info.channels || 2;
+          streamCodec = info.codec || 0;
+          pcDeviceName = info.deviceName || '';
+          pcMuted = Boolean(info.muted);
+          pinRequired = Boolean(info.pinRequired);
+
+          if (!currentLang) {
+            const navLang = (navigator.language || 'en').slice(0, 2).toLowerCase();
+            if (info.language && i18nAll[info.language]) {
+              currentLang = info.language;
+            } else if (i18nAll[navLang]) {
+              currentLang = navLang;
+            } else {
+              currentLang = 'en';
+            }
+          }
+        }
+      } catch (e) {
+        if (!currentLang) currentLang = 'en';
+      }
+
+      if (!i18nAll[currentLang]) currentLang = 'en';
+      langSelect.value = currentLang;
+      applyTranslations();
+
+      if (pinRequired && !activePin) {
+        showPinModal('');
+      }
+    }
+
+    function showPinModal(errMsg) {
+      pinError.textContent = errMsg || '';
+      pinModal.classList.add('show');
+      setTimeout(() => pinInput.focus(), 80);
+    }
+
+    function hidePinModal() {
+      pinModal.classList.remove('show');
+      pinError.textContent = '';
+    }
+
+    pinForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = pinInput.value.trim();
+      if (!val) {
+        pinError.textContent = t('pin_wrong');
+        return;
+      }
+      activePin = val;
+      hidePinModal();
+      if (!isPlaying) {
+        startStream();
+      } else {
+        reconnectNow();
+      }
+    });
+
+    langSelect.addEventListener('change', () => {
+      currentLang = langSelect.value;
+      localStorage.setItem('audioshare_lang', currentLang);
+      applyTranslations();
+    });
+
+    function setProfileUI(name) {
+      currentProfile = name;
+      localStorage.setItem('audioshare_profile', name);
+      profileGrid.querySelectorAll('.profile-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.profile === name);
+      });
+      if (workletNode) {
+        const prof = PROFILES[name];
+        workletNode.port.postMessage({ type: 'profile', targetSec: prof.targetSec, maxSec: prof.maxSec });
+      }
+    }
+
+    profileGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.profile-btn');
+      if (btn && btn.dataset.profile) {
+        setProfileUI(btn.dataset.profile);
+      }
+    });
+    setProfileUI(currentProfile);
+
+    function setVisMode(mode) {
+      visMode = mode;
+      localStorage.setItem('audioshare_vis', mode);
+      visBarsBtn.classList.toggle('active', mode === 'bars');
+      visWaveBtn.classList.toggle('active', mode === 'wave');
+    }
+    visBarsBtn.addEventListener('click', () => setVisMode('bars'));
+    visWaveBtn.addEventListener('click', () => setVisMode('wave'));
+    setVisMode(visMode);
+
+    function applyGain() {
+      const val = isMuted ? 0 : parseFloat(volumeSlider.value);
+      volPct.textContent = `${Math.round(parseFloat(volumeSlider.value) * 100)}%`;
+      if (gainNode && audioCtx) {
+        gainNode.gain.setTargetAtTime(val, audioCtx.currentTime, 0.015);
+      }
+      compatAudio.volume = Math.min(1.0, val);
+      compatAudio.muted = isMuted;
+      muteBtn.classList.toggle('muted', isMuted);
+      muteBtn.textContent = isMuted ? t('unmute_btn') : t('mute_btn');
+    }
+
+    volumeSlider.addEventListener('input', applyGain);
+    muteBtn.addEventListener('click', () => {
+      isMuted = !isMuted;
+      applyGain();
+    });
+
+    async function requestWakeLock() {
+      if ('wakeLock' in navigator && document.visibilityState === 'visible') {
+        try {
+          wakeLock = await navigator.wakeLock.request('screen');
+        } catch (e) {}
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        try { wakeLock.release(); } catch (e) {}
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && isPlaying) {
+        requestWakeLock();
+        drawVisualizer();
+      }
+    });
+
+    function setupMediaSession() {
+      if ('audioSession' in navigator) {
+        try { navigator.audioSession.type = 'playback'; } catch (e) {}
+      }
+      if ('mediaSession' in navigator) {
+        try {
+          navigator.mediaSession.metadata = new MediaMetadata({
+            title: 'AudioShare',
+            artist: pcDeviceName || 'PC Audio Stream',
+            album: 'Wi-Fi Audio'
+          });
+          navigator.mediaSession.setActionHandler('play', () => { if (!isPlaying) startStream(); });
+          navigator.mediaSession.setActionHandler('pause', () => { if (isPlaying) stopStream(); });
+          navigator.mediaSession.playbackState = 'playing';
+        } catch (e) {}
+      }
+    }
+
+    async function initAudioEngine() {
+      const targetSr = streamSampleRate || 48000;
+      if (!audioCtx || audioCtx.sampleRate !== targetSr) {
+        if (audioCtx) {
+          try { await audioCtx.close(); } catch (e) {}
+          audioCtx = null;
+          workletNode = null;
+        }
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        try {
+          audioCtx = new AudioCtx({ sampleRate: targetSr, latencyHint: 'interactive' });
+        } catch (e) {
+          audioCtx = new AudioCtx({ latencyHint: 'interactive' });
+        }
+        gainNode = audioCtx.createGain();
+        analyserNode = audioCtx.createAnalyser();
+        analyserNode.fftSize = 128;
+        analyserNode.smoothingTimeConstant = 0.78;
+        gainNode.connect(analyserNode);
+        analyserNode.connect(audioCtx.destination);
+      }
+
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      applyGain();
+
+      if (!workletNode && window.isSecureContext && audioCtx.audioWorklet) {
+        try {
+          const blob = new Blob([WORKLET_CODE], { type: 'application/javascript' });
+          const url = URL.createObjectURL(blob);
+          await audioCtx.audioWorklet.addModule(url);
+          URL.revokeObjectURL(url);
+          workletNode = new AudioWorkletNode(audioCtx, 'ring-audio-processor', {
+            numberOfInputs: 0,
+            numberOfOutputs: 1,
+            outputChannelCount: [2]
+          });
+          const prof = PROFILES[currentProfile];
+          workletNode.port.postMessage({ type: 'profile', targetSec: prof.targetSec, maxSec: prof.maxSec });
+          workletNode.port.onmessage = (e) => {
+            if (e.data.type === 'telemetry') {
+              bufferMs = e.data.bufferMs;
+              updateLatencyReadout();
+            } else if (e.data.type === 'resync') {
+              resyncCount++;
+              vResyncs.textContent = String(resyncCount);
+            }
+          };
+          workletNode.connect(gainNode);
+          usingWorklet = true;
+          vEngine.textContent = 'AudioWorklet';
+        } catch (e) {
+          usingWorklet = false;
+          workletNode = null;
+          vEngine.textContent = 'WebAudio';
+        }
+      } else {
+        usingWorklet = Boolean(workletNode);
+        vEngine.textContent = usingWorklet ? 'AudioWorklet' : 'WebAudio';
+      }
+
+      if (workletNode) {
+        workletNode.port.postMessage({ type: 'clear' });
+      }
+      nextPlayTime = audioCtx.currentTime + PROFILES[currentProfile].targetSec;
+    }
+
+    function decodeFrameAndPlay(arrayBuf) {
+      if (!isPlaying || !audioCtx || arrayBuf.byteLength <= 12) return;
+
+      bytesWindow += arrayBuf.byteLength;
+      const view = new DataView(arrayBuf);
+      const pktRate = view.getUint32(4, true);
+      const pktCh = view.getUint8(8);
+      const pktCodec = view.getUint8(9);
+
+      if (pktRate < 8000 || pktRate > 384000 || (pktCh !== 1 && pktCh !== 2)) return;
+
+      if (pktRate !== streamSampleRate || pktCh !== streamChannels || pktCodec !== streamCodec) {
+        streamSampleRate = pktRate;
+        streamChannels = pktCh;
+        streamCodec = pktCodec;
+        updateMetaLabels();
+      }
+
+      const payloadOffset = 12;
+      const payloadBytes = arrayBuf.byteLength - payloadOffset;
+
+      let left = null;
+      let right = null;
+      let frames = 0;
+
+      if (pktCodec === 1) {
+        const u8 = new Uint8Array(arrayBuf, payloadOffset);
+        frames = Math.floor(u8.length / pktCh);
+        if (frames <= 0) return;
+        left = new Float32Array(frames);
+        right = new Float32Array(frames);
+        if (pktCh === 2) {
+          for (let i = 0; i < frames; i++) {
+            left[i] = ULAW_TABLE[u8[i * 2]];
+            right[i] = ULAW_TABLE[u8[i * 2 + 1]];
+          }
+        } else {
+          for (let i = 0; i < frames; i++) {
+            const s = ULAW_TABLE[u8[i]];
+            left[i] = s;
+            right[i] = s;
+          }
+        }
+      } else {
+        const sampleCount = Math.floor(payloadBytes / 2);
+        const int16 = new Int16Array(arrayBuf, payloadOffset, sampleCount);
+        frames = Math.floor(sampleCount / pktCh);
+        if (frames <= 0) return;
+        left = new Float32Array(frames);
+        right = new Float32Array(frames);
+        if (pktCh === 2) {
+          for (let i = 0; i < frames; i++) {
+            left[i] = int16[i * 2] / 32768.0;
+            right[i] = int16[i * 2 + 1] / 32768.0;
+          }
+        } else {
+          for (let i = 0; i < frames; i++) {
+            const s = int16[i] / 32768.0;
+            left[i] = s;
+            right[i] = s;
+          }
+        }
+      }
+
+      if (usingWorklet && workletNode) {
+        workletNode.port.postMessage(
+          { type: 'push', left, right, inRate: pktRate },
+          [left.buffer, right.buffer]
+        );
+        return;
+      }
+
+      const audioBuf = audioCtx.createBuffer(2, frames, pktRate);
+      audioBuf.copyToChannel(left, 0);
+      audioBuf.copyToChannel(right, 1);
+
+      const src = audioCtx.createBufferSource();
+      src.buffer = audioBuf;
+      src.connect(gainNode);
+
+      const prof = PROFILES[currentProfile];
+      const now = audioCtx.currentTime;
+      const buffered = nextPlayTime - now;
+
+      if (buffered < 0) {
+        nextPlayTime = now + prof.targetSec;
+      } else if (buffered > prof.maxSec) {
+        nextPlayTime = now + prof.targetSec;
+        resyncCount++;
+        vResyncs.textContent = String(resyncCount);
+      }
+
+      let rate = 1.0;
+      const curBuf = nextPlayTime - now;
+      if (curBuf > prof.targetSec + 0.010) {
+        rate = 1.006;
+      } else if (curBuf < prof.targetSec - 0.010 && curBuf > 0.004) {
+        rate = 0.996;
+      }
+      src.playbackRate.value = rate;
+
+      src.start(nextPlayTime);
+      nextPlayTime += audioBuf.duration / rate;
+
+      bufferMs = Math.max(0, (nextPlayTime - now) * 1000);
+      updateLatencyReadout();
+    }
+
+    function connectWebSocket() {
+      if (ws) {
+        try { ws.close(); } catch (e) {}
+        ws = null;
+      }
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+
+      const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const pinParam = activePin ? `?pin=${encodeURIComponent(activePin)}` : '';
+      const wsUrl = `${proto}//${location.host}/ws${pinParam}`;
+
+      updateStatus('connecting', 'status_connecting');
+      ws = new WebSocket(wsUrl);
+      ws.binaryType = 'arraybuffer';
+
+      ws.onopen = () => {
+        reconnectDelay = 1000;
+        updateStatus('live', 'status_live');
+        if (pingTimer) clearInterval(pingTimer);
+        ws.send(JSON.stringify({ type: 'ping', t: performance.now() }));
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'ping', t: performance.now() }));
+          }
+        }, 2000);
+      };
+
+      ws.onmessage = (event) => {
+        if (!isPlaying) return;
+        if (typeof event.data === 'string') {
+          try {
+            const msg = JSON.parse(event.data);
+            if (msg.type === 'pong') {
+              const sampleRtt = Math.max(0, performance.now() - msg.t);
+              rttMs = rttMs === 0 ? sampleRtt : (rttMs * 0.7 + sampleRtt * 0.3);
+              updateLatencyReadout();
+            } else if (msg.type === 'meta') {
+              if (msg.sampleRate) streamSampleRate = msg.sampleRate;
+              if (msg.channels) streamChannels = msg.channels;
+              if (typeof msg.codec === 'number') streamCodec = msg.codec;
+              if (typeof msg.deviceName === 'string') pcDeviceName = msg.deviceName;
+              pcMuted = Boolean(msg.muted);
+              updateMetaLabels();
+            }
+          } catch (e) {}
+          return;
+        }
+        decodeFrameAndPlay(event.data);
+      };
+
+      ws.onclose = (ev) => {
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
+        if (ev.code === 4001) {
+          isPlaying = false;
+          updatePlayUI();
+          updateStatus('error', 'status_pin_invalid');
+          activePin = '';
+          showPinModal(t('pin_wrong'));
+          return;
+        }
+        if (isPlaying) {
+          updateStatus('error', 'status_reconnecting');
+          reconnectTimer = setTimeout(() => {
+            if (isPlaying && !compatToggle.checked) connectWebSocket();
+          }, reconnectDelay);
+          reconnectDelay = Math.min(8000, Math.round(reconnectDelay * 1.5));
+        } else {
+          updateStatus('', 'status_paused');
+        }
+      };
+
+      ws.onerror = () => {
+        if (isPlaying) updateStatus('error', 'status_error');
+      };
+    }
+
+    function startCompatAudio() {
+      const pinParam = activePin ? `pin=${encodeURIComponent(activePin)}&` : '';
+      compatAudio.src = `/stream.wav?${pinParam}t=${Date.now()}`;
+      vEngine.textContent = 'HTTP WAV';
+      updateStatus('live', 'status_compat');
+      compatAudio.play().catch(() => {
+        updateStatus('error', 'status_error');
+      });
+    }
+
+    function stopCompatAudio() {
+      compatAudio.pause();
+      compatAudio.removeAttribute('src');
+      compatAudio.load();
+    }
+
+    function updatePlayUI() {
+      playBtn.classList.toggle('playing', isPlaying);
+      playWrap.classList.toggle('active', isPlaying);
+      playIcon.style.display = isPlaying ? 'none' : 'block';
+      pauseIcon.style.display = isPlaying ? 'block' : 'none';
+      if ('mediaSession' in navigator) {
+        try { navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused'; } catch (e) {}
+      }
+    }
+
+    async function startStream() {
+      if (pinRequired && !activePin) {
+        showPinModal('');
+        return;
+      }
+      isPlaying = true;
+      resyncCount = 0;
+      vResyncs.textContent = '0';
+      updatePlayUI();
+      setupMediaSession();
+      requestWakeLock();
+
+      if (compatToggle.checked) {
+        startCompatAudio();
+      } else {
+        await initAudioEngine();
+        connectWebSocket();
+        drawVisualizer();
+      }
+    }
+
+    function stopStream() {
+      isPlaying = false;
+      updatePlayUI();
+      updateStatus('', 'status_paused');
+      vLatency.textContent = '--';
+      vBitrate.textContent = '0 kbps';
+
+      if (reconnectTimer) {
+        clearTimeout(reconnectTimer);
+        reconnectTimer = null;
+      }
+      if (pingTimer) {
+        clearInterval(pingTimer);
+        pingTimer = null;
+      }
+      if (ws) {
+        try { ws.close(); } catch (e) {}
+        ws = null;
+      }
+      stopCompatAudio();
+      if (workletNode) {
+        workletNode.port.postMessage({ type: 'clear' });
+      }
+      releaseWakeLock();
+    }
+
+    function reconnectNow() {
+      if (compatToggle.checked) {
+        stopCompatAudio();
+        startCompatAudio();
+      } else {
+        connectWebSocket();
+      }
+    }
+
+    playBtn.addEventListener('click', () => {
+      if (isPlaying) stopStream();
+      else startStream();
+    });
+
+    compatToggle.addEventListener('change', () => {
+      if (isPlaying) {
+        stopStream();
+        startStream();
+      }
+    });
+
+    setInterval(() => {
+      const now = performance.now();
+      const dt = (now - lastBitrateTs) / 1000;
+      lastBitrateTs = now;
+      if (isPlaying && !compatToggle.checked && dt > 0.1) {
+        const kbps = Math.round((bytesWindow * 8) / (dt * 1000));
+        vBitrate.textContent = `${kbps} kbps`;
+      } else {
+        vBitrate.textContent = compatToggle.checked && isPlaying ? `${Math.round((streamSampleRate * streamChannels * 16) / 1000)} kbps` : '0 kbps';
+      }
+      bytesWindow = 0;
+    }, 1000);
+
+    function resizeCanvas() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = canvas.parentElement.clientWidth * dpr;
+      canvas.height = canvas.parentElement.clientHeight * dpr;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    const freqData = new Uint8Array(64);
+    const waveData = new Uint8Array(128);
+    let visRafId = null;
+
+    function drawVisualizer() {
+      if (visRafId) {
+        cancelAnimationFrame(visRafId);
+        visRafId = null;
+      }
+      if (!isPlaying || document.hidden || compatToggle.checked) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return;
+      }
+
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      if (analyserNode) {
+        if (visMode === 'bars') {
+          analyserNode.getByteFrequencyData(freqData);
+          const count = 28;
+          const barW = w / count;
+          ctx.fillStyle = '#E4E4E7';
+
+          for (let i = 0; i < count; i++) {
+            const val = freqData[i] || 0;
+            const barH = Math.max(3, (val / 255) * (h * 0.84));
+            const x = i * barW + 2;
+            const y = h - barH;
+            const bw = Math.max(2, barW - 4);
+            ctx.beginPath();
+            if (ctx.roundRect) {
+              ctx.roundRect(x, y, bw, barH, [2, 2, 0, 0]);
+            } else {
+              ctx.rect(x, y, bw, barH);
+            }
+            ctx.fill();
+          }
+        } else {
+          analyserNode.getByteTimeDomainData(waveData);
+          ctx.lineWidth = Math.max(1.5, w / 260);
+          ctx.strokeStyle = '#E4E4E7';
+          ctx.beginPath();
+          const slice = w / waveData.length;
+          for (let i = 0; i < waveData.length; i++) {
+            const v = waveData[i] / 128.0;
+            const y = (v * h) / 2;
+            const x = i * slice;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+
+      visRafId = requestAnimationFrame(drawVisualizer);
+    }
+
+    bootstrapMetadata();
+  </script>
+</body>
+</html>
